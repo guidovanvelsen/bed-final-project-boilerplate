@@ -1,0 +1,92 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+  relationMode ="prisma"
+}
+
+model User {
+  id String @id @default(uuid())
+  username String @unique
+  password String 
+  name String
+  email String 
+  phoneNumber String
+  profilePicture String?
+
+  reviews Review[] @relation("UserReviews")
+	bookings Booking[] @relation("UserBookings")
+}
+
+model Review {
+  id String @id @default(uuid())
+  userId String
+  propertyId String
+  rating Int
+  comment String?
+
+  @@index([userId])
+	user User @relation("UserReviews", fields: [userId], references: [id], onDelete: Cascade)
+	@@index([propertyId])
+	property Property @relation("PropertyReviews", fields: [propertyId], references: [id], onDelete: Cascade)
+}
+
+model Booking {
+  id String @id @default(uuid())
+  userId String
+  propertyId String
+  checkinDate DateTime @default(now())
+  checkoutDate DateTime @default(now())
+  numberOfGuests Int
+  totalPrice Float
+  bookingStatus String
+
+  @@index([userId])
+	user User @relation("UserBookings",fields: [userId], references: [id], onDelete: Cascade)
+	@@index([propertyId])
+	property Property @relation("PropertyBookings",fields: [propertyId], references: [id], onDelete: Cascade)
+}
+
+model Property {
+  id String @id @default(uuid())
+  hostId String
+  title String
+  description String
+  location String
+  pricePerNight Float
+  bedroomCount Int
+  bathRoomCount Int
+  maxGuestCount Int
+  rating Int
+
+  reviews Review[] @relation("PropertyReviews")
+	bookings Booking[] @relation("PropertyBookings")
+	@@index([hostId])
+	host Host @relation("HostProperties", fields: [hostId], references: [id], onDelete: Cascade)
+  
+  hosts Host[] @relation("HostListings") // Prisma will generate a hidden join table _HostListings automatically.
+}
+
+model Host {
+  id String @id @default(uuid())
+  username String @unique
+  password String
+  name String
+  email String
+  phoneNumber String
+  profilePicture String?
+  aboutMe String?
+
+  listings   Property[] @relation("HostListings") // Prisma will generate a hidden join table _HostListings automatically.
+
+  properties Property[] @relation("HostProperties")
+}
